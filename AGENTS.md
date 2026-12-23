@@ -25,3 +25,4 @@
 - [ ] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
 - [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
 - [x] Görev 1 tamamlandı: `index.html`, `css/style.css` ve `src/state.js` oluşturuldu.
+- [x] Görev 2: `src/core/grid-slicer.js` (NxN ızgara hesaplama ve Canvas hücre kırpma) tamamlandı.
