@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grid WebP Slicer</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="control-panel" aria-label="Kontrol Paneli">
+      <header class="app-header">
+        <h1 class="app-title">Grid WebP Slicer</h1>
+        <p class="app-subtitle">NxN görsel dilimleyici ve arka plan temizleyici</p>
+      </header>
+
+      <section class="panel-section" id="section-upload" aria-labelledby="heading-upload">
+        <h2 class="section-title" id="heading-upload">Görsel Yükle</h2>
+        <label class="upload-dropzone" id="dropzone" for="file-input">
+          <input type="file" id="file-input" accept="image/*" hidden>
+          <span class="dropzone-title">Görsel seçin veya sürükleyin</span>
+          <span class="dropzone-hint" id="file-info">PNG, JPG, WebP</span>
+        </label>
+      </section>
+
+      <section class="panel-section" id="section-grid" aria-labelledby="heading-grid">
+        <h2 class="section-title" id="heading-grid">Izgara Ayarları</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label for="rows-input">Satır (N)</label>
+            <input type="number" id="rows-input" min="1" max="32" value="3">
+          </div>
+          <div class="field">
+            <label for="cols-input">Sütun (M)</label>
+            <input type="number" id="cols-input" min="1" max="32" value="3">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section" id="section-bg-clean" aria-labelledby="heading-bg-clean">
+        <h2 class="section-title" id="heading-bg-clean">Arka Plan Temizleme</h2>
+        <label class="toggle-row" for="clean-bg-input">
+          <span>Arka planı şeffaflaştır</span>
+          <input type="checkbox" id="clean-bg-input">
+        </label>
+        <div class="field">
+          <div class="field-header">
+            <label for="threshold-input">Temizleme Eşiği</label>
+            <output id="threshold-value" for="threshold-input">30</output>
+          </div>
+          <input type="range" id="threshold-input" min="0" max="255" step="1" value="30">
+        </div>
+      </section>
+
+      <section class="panel-section" id="section-quality" aria-labelledby="heading-quality">
+        <h2 class="section-title" id="heading-quality">Çıktı Kalitesi</h2>
+        <div class="field">
+          <div class="field-header">
+            <label for="quality-input">WebP Kalitesi</label>
+            <output id="quality-value" for="quality-input">%90</output>
+          </div>
+          <input type="range" id="quality-input" min="0.1" max="1" step="0.01" value="0.9">
+        </div>
+      </section>
+
+      <section class="panel-section" id="section-actions" aria-label="Dışa Aktarma">
+        <button type="button" id="export-btn" class="btn-primary" disabled>
+          ZIP Olarak Dışa Aktar
+        </button>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <section class="workspace-card" id="preview-section" aria-labelledby="heading-preview">
+        <div class="card-header">
+          <h2 class="section-title" id="heading-preview">Canlı Izgara Önizleme</h2>
+          <span class="badge" id="preview-meta">Görsel bekleniyor</span>
+        </div>
+        <div class="preview-stage" id="preview-stage">
+          <p class="empty-hint" id="preview-empty">Önizleme için sol panelden bir görsel yükleyin.</p>
+          <canvas id="preview-canvas" hidden></canvas>
+        </div>
+      </section>
+
+      <section class="workspace-card" id="results-section" aria-labelledby="heading-results">
+        <div class="card-header">
+          <h2 class="section-title" id="heading-results">Kesilmiş Hücreler (WebP)</h2>
+          <span class="badge" id="slices-count">0 hücre</span>
+        </div>
+        <div class="slices-grid" id="slices-grid">
+          <p class="empty-hint" id="slices-empty">Henüz kesilmiş hücre yok.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

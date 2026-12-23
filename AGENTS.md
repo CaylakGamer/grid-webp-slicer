@@ -20,7 +20,8 @@
 
 ## 3. Yapılanlar ve İlerleme Kaydı
 - [x] Repo oluşturuldu ve modüler mimari (Saf Tarayıcı / ES Modules) belirlendi.
-- [ ] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
+- [x] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
 - [ ] Faz 2: `src/core/grid-slicer.js` ve `src/core/bg-cleaner.js`.
 - [ ] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
 - [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
+- [x] Görev 1 tamamlandı: `index.html`, `css/style.css` ve `src/state.js` oluşturuldu.
