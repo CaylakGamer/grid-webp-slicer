@@ -1,1 +1,10 @@
- 
+ .git/
+node_modules/
+dist/
+build/
+assets/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
