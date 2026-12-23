@@ -1,1 +1,26 @@
- 
+# AGENTS.md — grid-webp-slicer
+
+## 1. IDE & Kota Kuralları
+- Sadece kullanıcı mesajında açıkça belirtilen dosyaları oku ve düzenle; tüm repoyu tarama.
+- Gereksiz açıklama veya özet yazmadan doğrudan kodu uygula.
+- Kullanıcı onaylamadan otomatik build, paket kurulumu veya test komutu çalıştırma.
+- Dış CDN veya harici npm paketi ekleme; proje saf tarayıcı (offline ES Modules) olarak çalışır.
+- Her dosyayı küçük ve tek sorumluluklu tut; mantığı tek dosyada toplama.
+
+## 2. Proje Haritası
+- `index.html` : Arayüz iskeleti (inline JS içermez).
+- `css/style.css` : Koyu/sade tema ve responsive yerleşim.
+- `src/main.js` : Uygulama giriş noktası ve modül bağlantıları.
+- `src/state.js` : Merkezi uygulama durumu (görsel, satır/sütun, eşik, kalite).
+- `src/core/grid-slicer.js` : NxN ızgara hesaplama ve Canvas hücre kırpma.
+- `src/core/bg-cleaner.js` : Arka plan şeffaflaştırma ve gölge/leke temizleme.
+- `src/core/zip-writer.js` : Sıfır bağımlılıklı yerel ZIP paketleyici.
+- `src/ui/controls.js` : Dosya yükleme ve ayar sürgüsü olayları.
+- `src/ui/preview.js` : Canlı ızgara çizgisi ve kesilmiş WebP önizlemesi.
+
+## 3. Yapılanlar ve İlerleme Kaydı
+- [x] Repo oluşturuldu ve modüler mimari (Saf Tarayıcı / ES Modules) belirlendi.
+- [ ] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
+- [ ] Faz 2: `src/core/grid-slicer.js` ve `src/core/bg-cleaner.js`.
+- [ ] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
+- [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
