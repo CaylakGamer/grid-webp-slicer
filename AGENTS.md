@@ -23,6 +23,8 @@
 - [x] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
 - [ ] Faz 2: `src/core/grid-slicer.js` ve `src/core/bg-cleaner.js`.
 - [ ] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
+- [ ] Faz 4 öncesi: Çoklu dil (EN/TR i18n) desteği arayüz kesinleştikten sonra eklenecek.
 - [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
 - [x] Görev 1 tamamlandı: `index.html`, `css/style.css` ve `src/state.js` oluşturuldu.
 - [x] Görev 2: `src/core/grid-slicer.js` (NxN ızgara hesaplama ve Canvas hücre kırpma) tamamlandı.
+- [x] Görev 3: `src/core/bg-cleaner.js` (köşe tabanlı arka plan tespiti, BFS flood-fill, kenar yumuşatma ve otomatik kırpma) tamamlandı.
