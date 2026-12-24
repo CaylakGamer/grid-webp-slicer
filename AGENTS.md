@@ -23,7 +23,7 @@
 - [x] Repo oluşturuldu ve modüler mimari (Saf Tarayıcı / ES Modules) belirlendi.
 - [x] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
 - [x] Faz 2: `src/core/grid-slicer.js` ve `src/core/bg-cleaner.js`.
-- [ ] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
+- [x] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
 - [ ] Faz 4 öncesi: Çoklu dil (EN/TR i18n) desteği arayüz kesinleştikten sonra eklenecek.
 - [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
 - [x] Görev 1 tamamlandı: `index.html`, `css/style.css` ve `src/state.js` oluşturuldu.
@@ -32,3 +32,4 @@
 - [x] Görev 4: `src/core/zip-writer.js` (sıfır bağımlılıklı ZIP STORE yazıcı, CRC-32, UTF-8 ve indirme yardımcıları) tamamlandı.
 - [x] Görev 5: `src/ui/preview.js` (ızgara kaplama önizlemesi ve kesilmiş hücre kartları) tamamlandı.
 - [x] Görev 6: src/ui/controls.js (dosya yükleme, sürükle-bırak ve ayar kontrolleri) tamamlandı.
+- [x] Görev 7: src/main.js (tüm modüllerin uçtan uca bağlantısı ve WebP/ZIP indirme akışı) tamamlandı.
