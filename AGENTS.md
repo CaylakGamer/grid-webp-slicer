@@ -18,6 +18,7 @@
 - `src/core/zip-writer.js` : Sıfır bağımlılıklı yerel ZIP paketleyici.
 - `src/ui/controls.js` : Dosya yükleme ve ayar sürgüsü olayları.
 - `src/ui/preview.js` : Canlı ızgara çizgisi ve kesilmiş WebP önizlemesi.
+- `src/i18n.js` : EN/TR çoklu dil sözlüğü, dil algılama ve DOM çeviri yardımcıları.
 
 ## 3. Yapılanlar ve İlerleme Kaydı
 - [x] Repo oluşturuldu ve modüler mimari (Saf Tarayıcı / ES Modules) belirlendi.
@@ -33,3 +34,4 @@
 - [x] Görev 5: `src/ui/preview.js` (ızgara kaplama önizlemesi ve kesilmiş hücre kartları) tamamlandı.
 - [x] Görev 6: src/ui/controls.js (dosya yükleme, sürükle-bırak ve ayar kontrolleri) tamamlandı.
 - [x] Görev 7: src/main.js (tüm modüllerin uçtan uca bağlantısı ve WebP/ZIP indirme akışı) tamamlandı.
+- [x] Görev 8: src/i18n.js (EN/TR sözlük ve çeviri altyapısı) ile index.html/css dil seçici hazırlığı tamamlandı.

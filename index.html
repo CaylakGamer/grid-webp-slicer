@@ -8,44 +8,48 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="control-panel" aria-label="Kontrol Paneli">
+    <aside class="control-panel" aria-label="Kontrol Paneli" data-i18n-aria-label="panel.controlsAria">
       <header class="app-header">
-        <h1 class="app-title">Grid WebP Slicer</h1>
-        <p class="app-subtitle">NxN görsel dilimleyici ve arka plan temizleyici</p>
+        <h1 class="app-title" data-i18n="app.title">Grid WebP Slicer</h1>
+        <p class="app-subtitle" data-i18n="app.subtitle">NxN görsel dilimleyici ve arka plan temizleyici</p>
+        <div class="language-switcher" role="group" aria-label="Dil" data-i18n-aria-label="language.label">
+          <button type="button" id="lang-en" class="language-option" data-lang="en" aria-label="İngilizceye geç" data-i18n-aria-label="language.enAria" aria-pressed="false">EN</button>
+          <button type="button" id="lang-tr" class="language-option" data-lang="tr" aria-label="Türkçeye geç" data-i18n-aria-label="language.trAria" aria-pressed="true">TR</button>
+        </div>
       </header>
 
       <section class="panel-section" id="section-upload" aria-labelledby="heading-upload">
-        <h2 class="section-title" id="heading-upload">Görsel Yükle</h2>
+        <h2 class="section-title" id="heading-upload" data-i18n="upload.heading">Görsel Yükle</h2>
         <label class="upload-dropzone" id="dropzone" for="file-input">
           <input type="file" id="file-input" accept="image/*" hidden>
-          <span class="dropzone-title">Görsel seçin veya sürükleyin</span>
-          <span class="dropzone-hint" id="file-info">PNG, JPG, WebP</span>
+          <span class="dropzone-title" data-i18n="upload.dropzone">Görsel seçin veya sürükleyin</span>
+          <span class="dropzone-hint" id="file-info" data-i18n="upload.initialInfo">PNG, JPG, WebP</span>
         </label>
       </section>
 
       <section class="panel-section" id="section-grid" aria-labelledby="heading-grid">
-        <h2 class="section-title" id="heading-grid">Izgara Ayarları</h2>
+        <h2 class="section-title" id="heading-grid" data-i18n="grid.heading">Izgara Ayarları</h2>
         <div class="field-grid">
           <div class="field">
-            <label for="rows-input">Satır (N)</label>
+            <label for="rows-input" data-i18n="grid.rows">Satır (N)</label>
             <input type="number" id="rows-input" min="1" max="32" value="3">
           </div>
           <div class="field">
-            <label for="cols-input">Sütun (M)</label>
+            <label for="cols-input" data-i18n="grid.cols">Sütun (M)</label>
             <input type="number" id="cols-input" min="1" max="32" value="3">
           </div>
         </div>
       </section>
 
       <section class="panel-section" id="section-bg-clean" aria-labelledby="heading-bg-clean">
-        <h2 class="section-title" id="heading-bg-clean">Arka Plan Temizleme</h2>
+        <h2 class="section-title" id="heading-bg-clean" data-i18n="background.heading">Arka Plan Temizleme</h2>
         <label class="toggle-row" for="clean-bg-input">
-          <span>Arka planı şeffaflaştır</span>
+          <span data-i18n="background.toggle">Arka planı şeffaflaştır</span>
           <input type="checkbox" id="clean-bg-input">
         </label>
         <div class="field">
           <div class="field-header">
-            <label for="threshold-input">Temizleme Eşiği</label>
+            <label for="threshold-input" data-i18n="background.threshold">Temizleme Eşiği</label>
             <output id="threshold-value" for="threshold-input">30</output>
           </div>
           <input type="range" id="threshold-input" min="0" max="255" step="1" value="30">
@@ -53,18 +57,18 @@
       </section>
 
       <section class="panel-section" id="section-quality" aria-labelledby="heading-quality">
-        <h2 class="section-title" id="heading-quality">Çıktı Kalitesi</h2>
+        <h2 class="section-title" id="heading-quality" data-i18n="quality.heading">Çıktı Kalitesi</h2>
         <div class="field">
           <div class="field-header">
-            <label for="quality-input">WebP Kalitesi</label>
+            <label for="quality-input" data-i18n="quality.webp">WebP Kalitesi</label>
             <output id="quality-value" for="quality-input">%90</output>
           </div>
           <input type="range" id="quality-input" min="0.1" max="1" step="0.01" value="0.9">
         </div>
       </section>
 
-      <section class="panel-section" id="section-actions" aria-label="Dışa Aktarma">
-        <button type="button" id="export-btn" class="btn-primary" disabled>
+      <section class="panel-section" id="section-actions" aria-label="Dışa Aktarma" data-i18n-aria-label="export.sectionAria">
+        <button type="button" id="export-btn" class="btn-primary" data-i18n="export.default" disabled>
           ZIP Olarak Dışa Aktar
         </button>
       </section>
@@ -73,22 +77,22 @@
     <main class="workspace">
       <section class="workspace-card" id="preview-section" aria-labelledby="heading-preview">
         <div class="card-header">
-          <h2 class="section-title" id="heading-preview">Canlı Izgara Önizleme</h2>
-          <span class="badge" id="preview-meta">Görsel bekleniyor</span>
+          <h2 class="section-title" id="heading-preview" data-i18n="preview.heading">Canlı Izgara Önizleme</h2>
+          <span class="badge" id="preview-meta" data-i18n="preview.waiting">Görsel bekleniyor</span>
         </div>
         <div class="preview-stage" id="preview-stage">
-          <p class="empty-hint" id="preview-empty">Önizleme için sol panelden bir görsel yükleyin.</p>
+          <p class="empty-hint" id="preview-empty" data-i18n="preview.empty">Önizleme için sol panelden bir görsel yükleyin.</p>
           <canvas id="preview-canvas" hidden></canvas>
         </div>
       </section>
 
       <section class="workspace-card" id="results-section" aria-labelledby="heading-results">
         <div class="card-header">
-          <h2 class="section-title" id="heading-results">Kesilmiş Hücreler (WebP)</h2>
-          <span class="badge" id="slices-count">0 hücre</span>
+          <h2 class="section-title" id="heading-results" data-i18n="slices.heading">Kesilmiş Hücreler (WebP)</h2>
+          <span class="badge" id="slices-count" data-i18n="slices.countZero">0 hücre</span>
         </div>
         <div class="slices-grid" id="slices-grid">
-          <p class="empty-hint" id="slices-empty">Henüz kesilmiş hücre yok.</p>
+          <p class="empty-hint" id="slices-empty" data-i18n="slices.empty">Henüz kesilmiş hücre yok.</p>
         </div>
       </section>
     </main>
