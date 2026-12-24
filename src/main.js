@@ -6,11 +6,15 @@ import {
   createZipBlob,
   triggerDownload,
 } from './core/zip-writer.js';
-import { initControls } from './ui/controls.js';
+import { applyTranslations, getLang, onLangChange, setLang, t } from './i18n.js';
+import {
+  dosyaBilgisiGoster,
+  dosyaBilgisiniYenile,
+  initControls,
+} from './ui/controls.js';
 import { renderGridOverlay, renderSliceResults } from './ui/preview.js';
 
 const ISLEME_GECIKMESI = 200;
-const BASLANGIC_DOSYA_BILGISI = 'PNG, JPG, WebP';
 const GIRDI_ANAHTARLARI = [
   'image',
   'rows',
@@ -20,6 +24,12 @@ const GIRDI_ANAHTARLARI = [
   'quality',
   'format',
 ];
+const DIL_DUGMELERI = [
+  { id: 'lang-en', lang: 'en' },
+  { id: 'lang-tr', lang: 'tr' },
+];
+
+applyTranslations();
 
 const actionsSection = document.getElementById('section-actions');
 const exportButton = document.getElementById('export-btn');
@@ -27,7 +37,7 @@ const fileInput = document.getElementById('file-input');
 const fileInfo = document.getElementById('file-info');
 
 if (!actionsSection || !exportButton || !fileInput || !fileInfo) {
-  throw new Error('Uygulama kontrolleri bulunamadı.');
+  throw new Error(t('errors.controlsMissing'));
 }
 
 const resetButton = document.createElement('button');
@@ -35,7 +45,7 @@ resetButton.type = 'button';
 resetButton.id = 'reset-btn';
 resetButton.className = exportButton.className;
 resetButton.style.marginTop = '8px';
-resetButton.textContent = 'Sıfırla';
+resetButton.textContent = t('action.reset');
 
 const statusElement = document.createElement('p');
 statusElement.id = 'app-status';
@@ -53,6 +63,7 @@ let tamamlananRevizyon = -1;
 let islemZamanlayici = null;
 let aktifIslem = null;
 let zipSuruyor = false;
+let sonDurum = { key: 'status.initial', params: {} };
 
 function girdileriAl(snapshot) {
   return {
@@ -66,18 +77,66 @@ function girdileriAl(snapshot) {
   };
 }
 
-function durumGoster(mesaj) {
-  statusElement.textContent = mesaj;
+function ceviriMetni(tanim) {
+  return typeof tanim === 'string' ? tanim : t(tanim.key, tanim.params);
 }
 
-function hataMetni(error) {
-  return error && typeof error.message === 'string' && error.message
-    ? error.message
-    : 'Bilinmeyen bir hata oluştu.';
+function ceviriHatasi(key, params = {}) {
+  const error = new Error(t(key, params));
+  error.i18n = { key, params };
+  return error;
 }
 
-function hataGoster(mesaj) {
-  durumGoster(`Hata: ${mesaj}`);
+function durumYenile() {
+  if (!statusElement) {
+    return;
+  }
+
+  const { key, params } = sonDurum;
+  statusElement.textContent = t(
+    key,
+    params.message === undefined
+      ? params
+      : { ...params, message: ceviriMetni(params.message) }
+  );
+}
+
+function durumGoster(key, params = {}) {
+  sonDurum = { key, params };
+  durumYenile();
+}
+
+function hataAciklamasi(kaynak) {
+  if (kaynak && typeof kaynak.key === 'string') {
+    return kaynak;
+  }
+  if (kaynak && kaynak.i18n) {
+    return kaynak.i18n;
+  }
+  return kaynak && typeof kaynak.message === 'string' && kaynak.message
+    ? kaynak.message
+    : { key: 'errors.unknown' };
+}
+
+function hataGoster(key, error) {
+  durumGoster(key, { message: hataAciklamasi(error) });
+}
+
+function dilSeciciDurumunuGuncelle() {
+  const aktifDil = getLang();
+  for (const { id, lang } of DIL_DUGMELERI) {
+    const button = document.getElementById(id);
+    if (button) {
+      button.setAttribute('aria-pressed', String(aktifDil === lang));
+    }
+  }
+}
+
+function dilSeciciyiBagla() {
+  for (const { id, lang } of DIL_DUGMELERI) {
+    document.getElementById(id)?.addEventListener('click', () => setLang(lang));
+  }
+  dilSeciciDurumunuGuncelle();
 }
 
 function kontrolleriGuncelle() {
@@ -90,11 +149,11 @@ function kontrolleriGuncelle() {
   resetButton.disabled = !hasImage || islemSuruyor || islemBekliyor || zipSuruyor;
 
   if (zipSuruyor) {
-    exportButton.textContent = 'ZIP Hazırlanıyor…';
+    exportButton.textContent = t('export.zipPreparing');
   } else if (islemSuruyor) {
-    exportButton.textContent = 'Hücreler İşleniyor…';
+    exportButton.textContent = t('export.cellsProcessing');
   } else {
-    exportButton.textContent = 'ZIP Olarak Dışa Aktar';
+    exportButton.textContent = t('export.default');
   }
 }
 
@@ -128,15 +187,15 @@ function islemGecerliMi(islem) {
 function tekilIndir(slice, index) {
   try {
     if (!slice || !(slice.blob instanceof Blob)) {
-      throw new Error('İndirilebilir hücre verisi bulunamadı.');
+      throw ceviriHatasi('errors.sliceDataMissing');
     }
 
     const filename = slice.filename
       || `hucre-${String(index + 1).padStart(3, '0')}.webp`;
     triggerDownload(slice.blob, filename);
-    durumGoster(`Hücre ${index + 1} için indirme başlatıldı.`);
+    durumGoster('status.sliceDownloadStarted', { index: index + 1 });
   } catch (error) {
-    hataGoster(`Hücre indirilemedi: ${hataMetni(error)}`);
+    hataGoster('errors.sliceDownloadFailed', error);
   }
 }
 
@@ -157,7 +216,7 @@ async function hucreleriIsle(islem) {
     return false;
   }
 
-  durumGoster('Hücreler kesiliyor ve WebP çıktıları hazırlanıyor…');
+  durumGoster('status.slicing');
   const cells = sliceImageToCanvases(snapshot.image, snapshot.rows, snapshot.cols);
   const slices = [];
 
@@ -184,7 +243,7 @@ async function hucreleriIsle(islem) {
       return false;
     }
     if (blob.type !== 'image/webp') {
-      throw new Error('Tarayıcınız WebP çıktısı oluşturamadı.');
+      throw ceviriHatasi('errors.webpUnsupported');
     }
 
     slices.push({
@@ -205,7 +264,10 @@ async function hucreleriIsle(islem) {
   tamamlananRevizyon = islem.revizyon;
   setState({ slices });
   renderSliceResults(slices, tekilIndir);
-  durumGoster(`${slices.length} hücre WebP olarak hazırlandı.`);
+  durumGoster(
+    slices.length === 1 ? 'status.slicesReadyOne' : 'status.slicesReadyMany',
+    { count: slices.length }
+  );
   return true;
 }
 
@@ -223,7 +285,7 @@ function islemiBaslat(revizyon) {
   };
   aktifIslem = islem;
   kontrolleriGuncelle();
-  durumGoster('Hücreler işleniyor…');
+  durumGoster('status.processing');
 
   islem.promise = hucreleriIsle(islem)
     .catch((error) => {
@@ -231,7 +293,7 @@ function islemiBaslat(revizyon) {
         tamamlananRevizyon = -1;
         setState({ slices: [] });
         sonucKartlariniTemizle();
-        hataGoster(`Hücreler işlenemedi: ${hataMetni(error)}`);
+        hataGoster('errors.processingFailed', error);
       }
       return false;
     })
@@ -260,7 +322,7 @@ function islemiBaslat(revizyon) {
 
 function islemiPlanla() {
   zamanlayiciyiTemizle();
-  durumGoster('Ayarlar alındı; hücreler yeniden hazırlanacak…');
+  durumGoster('status.settingsReceived');
 
   islemZamanlayici = setTimeout(() => {
     islemZamanlayici = null;
@@ -288,11 +350,11 @@ function girdilerDegisti(snapshot) {
   try {
     renderGridOverlay(snapshot.image, snapshot.rows, snapshot.cols);
   } catch (error) {
-    hataGoster(`Izgara önizlemesi çizilemedi: ${hataMetni(error)}`);
+    hataGoster('errors.previewFailed', error);
   }
 
   if (!snapshot.image) {
-    durumGoster('Görsel bekleniyor.');
+    durumGoster('status.waitingForImage');
     return;
   }
 
@@ -337,7 +399,7 @@ async function zipDisaAktar() {
     return;
   }
   if (!getState().image) {
-    durumGoster('ZIP oluşturmak için önce bir görsel yükleyin.');
+    durumGoster('status.zipNeedsImage');
     return;
   }
 
@@ -345,7 +407,7 @@ async function zipDisaAktar() {
   try {
     hazir = await guncelSonuclariHazirla();
   } catch (error) {
-    hataGoster(`Hücreler hazırlanamadı: ${hataMetni(error)}`);
+    hataGoster('errors.preparationFailed', error);
     return;
   }
 
@@ -362,21 +424,24 @@ async function zipDisaAktar() {
 
   zipSuruyor = true;
   kontrolleriGuncelle();
-  durumGoster('ZIP dosyası hazırlanıyor…');
+  durumGoster('status.zipPreparing');
 
   try {
     await tarayiciyaAraVer();
     const zipBlob = await createZipBlob(files);
 
     if (zipRevizyonu !== girdiRevizyonu) {
-      durumGoster('Ayarlar değiştiği için ZIP indirmesi iptal edildi.');
+      durumGoster('status.zipCancelled');
       return;
     }
 
     triggerDownload(zipBlob, 'grid-hucreleri.zip');
-    durumGoster(`${files.length} hücre ZIP olarak hazırlandı; indirme başlatıldı.`);
+    durumGoster(
+      files.length === 1 ? 'status.zipReadyOne' : 'status.zipReadyMany',
+      { count: files.length }
+    );
   } catch (error) {
-    hataGoster(`ZIP hazırlanamadı veya indirilemedi: ${hataMetni(error)}`);
+    hataGoster('errors.zipFailed', error);
   } finally {
     zipSuruyor = false;
     kontrolleriGuncelle();
@@ -400,14 +465,14 @@ function uygulamayiSifirla() {
   });
 
   fileInput.value = '';
-  fileInfo.textContent = BASLANGIC_DOSYA_BILGISI;
-  durumGoster('Uygulama sıfırlandı.');
+  dosyaBilgisiGoster('upload.initialInfo');
+  durumGoster('status.reset');
   kontrolleriGuncelle();
 }
 
 initControls({
   onExport: zipDisaAktar,
-  onError: hataGoster,
+  onError: (tanim) => hataGoster('errors.prefix', tanim),
 });
 
 // Önceki değerler karşılaştırılır; slices güncellemeleri yeni işlem tetiklemez.
@@ -427,7 +492,24 @@ subscribe((snapshot) => {
 
 resetButton.addEventListener('click', uygulamayiSifirla);
 
+onLangChange(() => {
+  dilSeciciDurumunuGuncelle();
+  resetButton.textContent = t('action.reset');
+  kontrolleriGuncelle();
+  durumYenile();
+  dosyaBilgisiniYenile();
+
+  const snapshot = getState();
+  try {
+    renderGridOverlay(snapshot.image, snapshot.rows, snapshot.cols);
+  } catch (error) {
+    hataGoster('errors.previewFailed', error);
+  }
+  renderSliceResults(snapshot.slices, tekilIndir);
+});
+
+dilSeciciyiBagla();
 renderGridOverlay(null, 3, 3);
 sonucKartlariniTemizle();
 kontrolleriGuncelle();
-durumGoster('Başlamak için bir görsel yükleyin.');
+durumGoster('status.initial');

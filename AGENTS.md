@@ -25,7 +25,7 @@
 - [x] Faz 1: `index.html`, `css/style.css`, `src/state.js` iskeleti.
 - [x] Faz 2: `src/core/grid-slicer.js` ve `src/core/bg-cleaner.js`.
 - [x] Faz 3: `src/core/zip-writer.js`, `src/ui/` ve `src/main.js` bağlantısı.
-- [ ] Faz 4 öncesi: Çoklu dil (EN/TR i18n) desteği arayüz kesinleştikten sonra eklenecek.
+- [x] Faz 4 öncesi: Çoklu dil (EN/TR i18n) desteği arayüz kesinleştikten sonra eklenecek.
 - [ ] Faz 4: GitHub Pages canlı demo, `README.md` ve GIF.
 - [x] Görev 1 tamamlandı: `index.html`, `css/style.css` ve `src/state.js` oluşturuldu.
 - [x] Görev 2: `src/core/grid-slicer.js` (NxN ızgara hesaplama ve Canvas hücre kırpma) tamamlandı.
@@ -35,3 +35,4 @@
 - [x] Görev 6: src/ui/controls.js (dosya yükleme, sürükle-bırak ve ayar kontrolleri) tamamlandı.
 - [x] Görev 7: src/main.js (tüm modüllerin uçtan uca bağlantısı ve WebP/ZIP indirme akışı) tamamlandı.
 - [x] Görev 8: src/i18n.js (EN/TR sözlük ve çeviri altyapısı) ile index.html/css dil seçici hazırlığı tamamlandı.
+- [x] Görev 9: controls.js, preview.js ve main.js dinamik EN/TR çeviri bağlantısı ve dil seçici işlevselliği tamamlandı.

@@ -1,10 +1,25 @@
+import { t } from '../i18n.js';
 import { getState, setState, subscribe } from '../state.js';
 
 const GORSEL_UZANTILARI = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
-const GECERSIZ_DOSYA_MESAJI =
-  'Geçersiz dosya türü. Lütfen PNG, JPG veya WebP görseli seçin.';
-const YUKLEME_HATASI_MESAJI =
-  'Görsel yüklenemedi. Lütfen dosyanın bozuk olmadığından emin olun.';
+
+let sonDosyaMesaji = { key: 'upload.initialInfo', params: {} };
+
+function dosyaBilgisiYaz() {
+  const fileInfo = document.getElementById('file-info');
+  if (fileInfo) {
+    fileInfo.textContent = t(sonDosyaMesaji.key, sonDosyaMesaji.params);
+  }
+}
+
+export function dosyaBilgisiGoster(key, params = {}) {
+  sonDosyaMesaji = { key, params };
+  dosyaBilgisiYaz();
+}
+
+export function dosyaBilgisiniYenile() {
+  dosyaBilgisiYaz();
+}
 
 function sayiSinirla(deger, min, max, yedek) {
   const ham = String(deger ?? '').trim();
@@ -21,7 +36,6 @@ function sayiSinirla(deger, min, max, yedek) {
 export function initControls(callbacks = {}) {
   const fileInput = document.getElementById('file-input');
   const dropzone = document.getElementById('dropzone');
-  const fileInfo = document.getElementById('file-info');
   const rowsInput = document.getElementById('rows-input');
   const colsInput = document.getElementById('cols-input');
   const cleanBgInput = document.getElementById('clean-bg-input');
@@ -31,9 +45,9 @@ export function initControls(callbacks = {}) {
   const qualityValue = document.getElementById('quality-value');
   const exportBtn = document.getElementById('export-btn');
 
-  function hataGoster(mesaj) {
-    fileInfo.textContent = mesaj;
-    callbacks.onError?.(mesaj);
+  function hataGoster(key) {
+    dosyaBilgisiGoster(key);
+    callbacks.onError?.({ key, params: {} });
   }
 
   function kontrolleriSenkronizeEt(snapshot) {
@@ -60,7 +74,7 @@ export function initControls(callbacks = {}) {
 
     const turGecerli = file.type ? file.type.startsWith('image/') : false;
     if (!turGecerli && !GORSEL_UZANTILARI.test(file.name || '')) {
-      hataGoster(GECERSIZ_DOSYA_MESAJI);
+      hataGoster('errors.invalidFileType');
       return;
     }
 
@@ -70,13 +84,17 @@ export function initControls(callbacks = {}) {
     image.onload = () => {
       URL.revokeObjectURL(objectUrl);
       setState({ image, slices: [] });
-      fileInfo.textContent = `${file.name} (${image.naturalWidth}×${image.naturalHeight})`;
+      dosyaBilgisiGoster('file.loadedInfo', {
+        name: file.name,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+      });
       callbacks.onImageLoad?.(image, file);
     };
 
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      hataGoster(YUKLEME_HATASI_MESAJI);
+      hataGoster('errors.imageLoad');
     };
 
     image.src = objectUrl;

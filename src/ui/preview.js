@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 const MAX_PREVIEW_DIMENSION = 1400;
 const CHECKERBOARD_IMAGE =
   'linear-gradient(45deg, #d1d5db 25%, transparent 25%, transparent 75%, #d1d5db 75%), ' +
@@ -51,7 +53,12 @@ export function renderGridOverlay(image, rows, cols) {
     emptyHint.hidden = true;
   }
   if (meta) {
-    meta.textContent = `${dimensions.width}x${dimensions.height} · ${safeRows}x${safeCols}`;
+    meta.textContent = t('preview.meta', {
+      width: dimensions.width,
+      height: dimensions.height,
+      rows: safeRows,
+      cols: safeCols,
+    });
   }
 
   context.clearRect(0, 0, drawWidth, drawHeight);
@@ -83,10 +90,10 @@ export function renderSliceResults(slices, onDownloadSingle) {
     const empty = document.createElement('p');
     empty.className = 'empty-hint';
     empty.id = 'slices-empty';
-    empty.textContent = 'Henüz kesilmiş hücre yok.';
+    empty.textContent = t('slices.empty');
     grid.append(empty);
     if (count) {
-      count.textContent = '0 hücre';
+      count.textContent = t('slices.countZero');
     }
     return;
   }
@@ -97,7 +104,9 @@ export function renderSliceResults(slices, onDownloadSingle) {
   }
   grid.append(fragment);
   if (count) {
-    count.textContent = `${entries.length} hücre`;
+    count.textContent = entries.length === 1
+      ? t('slices.countOne')
+      : t('slices.countMany', { count: entries.length });
   }
 }
 
@@ -109,7 +118,7 @@ function showEmptyPreview(canvas, emptyHint, meta) {
     emptyHint.hidden = false;
   }
   if (meta) {
-    meta.textContent = 'Görsel bekleniyor';
+    meta.textContent = t('preview.waiting');
   }
 }
 
@@ -254,15 +263,18 @@ function createSliceCard(slice, index, onDownloadSingle) {
   size.className = 'slice-size';
   const updateSize = () => {
     size.textContent = dimensions.width > 0 && dimensions.height > 0
-      ? `${dimensions.width}x${dimensions.height}`
-      : 'Boyut bilinmiyor';
+      ? t('common.dimensions', {
+        width: dimensions.width,
+        height: dimensions.height,
+      })
+      : t('slice.unknownDimensions');
   };
   updateSize();
 
   if (source) {
     const image = document.createElement('img');
     image.className = 'slice-thumb';
-    image.alt = `Hücre ${index + 1} önizlemesi`;
+    image.alt = t('slice.previewAlt', { index: index + 1 });
     image.loading = 'lazy';
     image.decoding = 'async';
     image.style.display = 'block';
@@ -283,7 +295,7 @@ function createSliceCard(slice, index, onDownloadSingle) {
   } else {
     const placeholder = document.createElement('span');
     placeholder.className = 'slice-placeholder';
-    placeholder.textContent = 'Önizleme yok';
+    placeholder.textContent = t('slice.noPreview');
     placeholder.style.color = '#64748b';
     placeholder.style.fontSize = '12px';
     preview.append(placeholder);
@@ -295,8 +307,8 @@ function createSliceCard(slice, index, onDownloadSingle) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'slice-download';
-  button.textContent = 'İndir';
-  button.setAttribute('aria-label', `Hücre ${index + 1} indir`);
+  button.textContent = t('slice.download');
+  button.setAttribute('aria-label', t('slice.downloadAria', { index: index + 1 }));
   const canDownload = Boolean(source) && typeof onDownloadSingle === 'function';
   button.disabled = !canDownload;
   if (canDownload) {
@@ -304,7 +316,9 @@ function createSliceCard(slice, index, onDownloadSingle) {
       onDownloadSingle(slice, index);
     });
   } else {
-    button.title = !source ? 'İndirilebilir önizleme yok' : 'İndirme işleyicisi tanımlı değil';
+    button.title = !source
+      ? t('slice.noDownloadablePreview')
+      : t('slice.noDownloadHandler');
   }
 
   card.append(button);
