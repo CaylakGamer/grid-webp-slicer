@@ -37,3 +37,4 @@
 - [x] Görev 8: src/i18n.js (EN/TR sözlük ve çeviri altyapısı) ile index.html/css dil seçici hazırlığı tamamlandı.
 - [x] Görev 9: controls.js, preview.js ve main.js dinamik EN/TR çeviri bağlantısı ve dil seçici işlevselliği tamamlandı.
 - [x] Görev 10A: Dış kırpma payı, hücre içi tıraşlama ve hücre hariç tutma çekirdeği (state.js, grid-slicer.js, preview.js) tamamlandı.
+- [x] Görev 10B: Kırpma/kenar payı arayüz kontrolleri, hariç tutulan kart stilleri ve EN/TR çeviri anahtarları (index.html, css/style.css, src/i18n.js) tamamlandı.

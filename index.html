@@ -41,6 +41,50 @@
         </div>
       </section>
 
+      <details id="crop-settings-details" class="crop-details">
+        <summary data-i18n="crop.heading">Kırpma ve Kenar Payları</summary>
+        <div class="crop-details-body">
+          <div class="crop-margins-grid">
+            <div class="field">
+              <div class="field-header">
+                <label for="margin-top" data-i18n="crop.top">Üst Pay</label>
+                <output id="margin-top-value" for="margin-top">0%</output>
+              </div>
+              <input type="range" id="margin-top" min="0" max="45" step="1" value="0">
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="margin-right" data-i18n="crop.right">Sağ Pay</label>
+                <output id="margin-right-value" for="margin-right">0%</output>
+              </div>
+              <input type="range" id="margin-right" min="0" max="45" step="1" value="0">
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="margin-bottom" data-i18n="crop.bottom">Alt Pay</label>
+                <output id="margin-bottom-value" for="margin-bottom">0%</output>
+              </div>
+              <input type="range" id="margin-bottom" min="0" max="45" step="1" value="0">
+            </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="margin-left" data-i18n="crop.left">Sol Pay</label>
+                <output id="margin-left-value" for="margin-left">0%</output>
+              </div>
+              <input type="range" id="margin-left" min="0" max="45" step="1" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-header">
+              <label for="cell-inset" data-i18n="crop.cellInset">Hücre İçi Tıraşlama</label>
+              <output id="cell-inset-value" for="cell-inset">0%</output>
+            </div>
+            <input type="range" id="cell-inset" min="0" max="25" step="1" value="0">
+          </div>
+          <button type="button" id="reset-crop-btn" class="secondary-btn" data-i18n="crop.reset">Payları Sıfırla</button>
+        </div>
+      </details>
+
       <section class="panel-section" id="section-bg-clean" aria-labelledby="heading-bg-clean">
         <h2 class="section-title" id="heading-bg-clean" data-i18n="background.heading">Arka Plan Temizleme</h2>
         <label class="toggle-row" for="clean-bg-input">
