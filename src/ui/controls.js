@@ -44,6 +44,17 @@ export function initControls(callbacks = {}) {
   const qualityInput = document.getElementById('quality-input');
   const qualityValue = document.getElementById('quality-value');
   const exportBtn = document.getElementById('export-btn');
+  const marginTopInput = document.getElementById('margin-top');
+  const marginRightInput = document.getElementById('margin-right');
+  const marginBottomInput = document.getElementById('margin-bottom');
+  const marginLeftInput = document.getElementById('margin-left');
+  const cellInsetInput = document.getElementById('cell-inset');
+  const marginTopValue = document.getElementById('margin-top-value');
+  const marginRightValue = document.getElementById('margin-right-value');
+  const marginBottomValue = document.getElementById('margin-bottom-value');
+  const marginLeftValue = document.getElementById('margin-left-value');
+  const cellInsetValue = document.getElementById('cell-inset-value');
+  const resetCropBtn = document.getElementById('reset-crop-btn');
 
   function hataGoster(key) {
     dosyaBilgisiGoster(key);
@@ -62,6 +73,22 @@ export function initControls(callbacks = {}) {
     thresholdValue.textContent = String(snapshot.threshold);
     qualityInput.value = String(snapshot.quality);
     qualityValue.textContent = `%${Math.round(snapshot.quality * 100)}`;
+    marginTopInput.value = String(snapshot.marginTop);
+    marginTopValue.textContent = `${snapshot.marginTop}%`;
+    marginRightInput.value = String(snapshot.marginRight);
+    marginRightValue.textContent = `${snapshot.marginRight}%`;
+    marginBottomInput.value = String(snapshot.marginBottom);
+    marginBottomValue.textContent = `${snapshot.marginBottom}%`;
+    marginLeftInput.value = String(snapshot.marginLeft);
+    marginLeftValue.textContent = `${snapshot.marginLeft}%`;
+    cellInsetInput.value = String(snapshot.cellInset);
+    cellInsetValue.textContent = `${snapshot.cellInset}%`;
+    resetCropBtn.disabled =
+      snapshot.marginTop === 0
+      && snapshot.marginRight === 0
+      && snapshot.marginBottom === 0
+      && snapshot.marginLeft === 0
+      && snapshot.cellInset === 0;
     exportBtn.disabled = !snapshot.image;
   }
 
@@ -137,6 +164,47 @@ export function initControls(callbacks = {}) {
     gorselYukle(file);
   }
 
+  function payGuncelle(alan, input, output) {
+    const mevcut = getState();
+    const ustSinir = Math.max(0, Number(input.max) || 100);
+    const deger = Math.round(
+      sayiSinirla(input.value, 0, ustSinir, mevcut[alan])
+    );
+    setState({ [alan]: deger });
+    input.value = String(deger);
+    output.textContent = `${deger}%`;
+  }
+
+  function marginTopGuncelle() {
+    payGuncelle('marginTop', marginTopInput, marginTopValue);
+  }
+
+  function marginRightGuncelle() {
+    payGuncelle('marginRight', marginRightInput, marginRightValue);
+  }
+
+  function marginBottomGuncelle() {
+    payGuncelle('marginBottom', marginBottomInput, marginBottomValue);
+  }
+
+  function marginLeftGuncelle() {
+    payGuncelle('marginLeft', marginLeftInput, marginLeftValue);
+  }
+
+  function cellInsetGuncelle() {
+    payGuncelle('cellInset', cellInsetInput, cellInsetValue);
+  }
+
+  function kirpmayiSifirla() {
+    setState({
+      marginTop: 0,
+      marginRight: 0,
+      marginBottom: 0,
+      marginLeft: 0,
+      cellInset: 0,
+    });
+  }
+
   function surukleUzerinde(event) {
     event.preventDefault();
     if (event.dataTransfer) {
@@ -173,6 +241,12 @@ export function initControls(callbacks = {}) {
   cleanBgInput.addEventListener('change', arkaPlanDegisti);
   thresholdInput.addEventListener('input', esikGuncelle);
   qualityInput.addEventListener('input', kaliteGuncelle);
+  marginTopInput.addEventListener('input', marginTopGuncelle);
+  marginRightInput.addEventListener('input', marginRightGuncelle);
+  marginBottomInput.addEventListener('input', marginBottomGuncelle);
+  marginLeftInput.addEventListener('input', marginLeftGuncelle);
+  cellInsetInput.addEventListener('input', cellInsetGuncelle);
+  resetCropBtn.addEventListener('click', kirpmayiSifirla);
   exportBtn.addEventListener('click', disaAktarTiklandi);
 
   const unsubscribe = subscribe((snapshot) => {
@@ -192,6 +266,12 @@ export function initControls(callbacks = {}) {
     cleanBgInput.removeEventListener('change', arkaPlanDegisti);
     thresholdInput.removeEventListener('input', esikGuncelle);
     qualityInput.removeEventListener('input', kaliteGuncelle);
+    marginTopInput.removeEventListener('input', marginTopGuncelle);
+    marginRightInput.removeEventListener('input', marginRightGuncelle);
+    marginBottomInput.removeEventListener('input', marginBottomGuncelle);
+    marginLeftInput.removeEventListener('input', marginLeftGuncelle);
+    cellInsetInput.removeEventListener('input', cellInsetGuncelle);
+    resetCropBtn.removeEventListener('click', kirpmayiSifirla);
     exportBtn.removeEventListener('click', disaAktarTiklandi);
     dropzone.classList.remove('is-dragover');
   };

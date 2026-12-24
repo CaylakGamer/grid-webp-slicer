@@ -1,4 +1,4 @@
-import { t, getLang } from '../i18n.js';
+import { t } from '../i18n.js';
 import { calculateGridLayout } from '../core/grid-slicer.js';
 
 const MAX_PREVIEW_DIMENSION = 1400;
@@ -129,9 +129,21 @@ export function renderSliceResults(slices, onDownloadSingle, options = {}) {
   }
   grid.append(fragment);
   if (count) {
-    count.textContent = entries.length === 1
-      ? t('slices.countOne')
-      : t('slices.countMany', { count: entries.length });
+    const excludedCount = entries.reduce((toplam, { slice, index }) => {
+      const anahtar = Number.isInteger(slice.index) ? slice.index : index;
+      return excludedSet.has(anahtar) ? toplam + 1 : toplam;
+    }, 0);
+
+    if (excludedCount > 0) {
+      count.textContent = t('slices.countSelected', {
+        selected: entries.length - excludedCount,
+        total: entries.length,
+      });
+    } else {
+      count.textContent = entries.length === 1
+        ? t('slices.countOne')
+        : t('slices.countMany', { count: entries.length });
+    }
   }
 }
 
@@ -424,9 +436,7 @@ function createSliceCard(slice, index, onDownloadSingle, options = {}) {
     checkbox.checked = !options.excluded;
     checkbox.setAttribute(
       'aria-label',
-      getLang() === 'tr'
-        ? `Hücre ${index + 1} ZIP'e dahil`
-        : `Include cell ${index + 1} in ZIP`
+      t('slice.includeAria', { index: index + 1 })
     );
     checkbox.addEventListener('change', () => {
       options.onToggleExclude(cellIndex, checkbox.checked);

@@ -23,6 +23,11 @@ const GIRDI_ANAHTARLARI = [
   'threshold',
   'quality',
   'format',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'cellInset',
 ];
 const DIL_DUGMELERI = [
   { id: 'lang-en', lang: 'en' },
@@ -74,6 +79,21 @@ function girdileriAl(snapshot) {
     threshold: snapshot.threshold,
     quality: snapshot.quality,
     format: snapshot.format,
+    marginTop: snapshot.marginTop,
+    marginRight: snapshot.marginRight,
+    marginBottom: snapshot.marginBottom,
+    marginLeft: snapshot.marginLeft,
+    cellInset: snapshot.cellInset,
+  };
+}
+
+function cropOptions(snapshot) {
+  return {
+    marginTop: snapshot.marginTop,
+    marginRight: snapshot.marginRight,
+    marginBottom: snapshot.marginBottom,
+    marginLeft: snapshot.marginLeft,
+    cellInset: snapshot.cellInset,
   };
 }
 
@@ -201,7 +221,30 @@ function tekilIndir(slice, index) {
 
 function sonucKartlariniTemizle() {
   // preview.js bu çağrıda önceki Blob Object URL kayıtlarını da serbest bırakır.
-  renderSliceResults([], tekilIndir);
+  renderSliceResults([], tekilIndir, {
+    excludedIndices: [],
+    onToggleExclude: hucreHaricTutmayiDegistir,
+  });
+}
+
+function hucreHaricTutmayiDegistir(cellIndex, isIncluded) {
+  const haricSet = new Set(
+    (getState().excludedIndices || []).map((value) => Number(value))
+  );
+  const anahtar = Number(cellIndex);
+  if (isIncluded) {
+    haricSet.delete(anahtar);
+  } else {
+    haricSet.add(anahtar);
+  }
+  const sonrakiHaricler = Array.from(haricSet).sort((a, b) => a - b);
+  setState({ excludedIndices: sonrakiHaricler });
+
+  const snapshot = getState();
+  renderSliceResults(snapshot.slices, tekilIndir, {
+    excludedIndices: sonrakiHaricler,
+    onToggleExclude: hucreHaricTutmayiDegistir,
+  });
 }
 
 async function hucreleriIsle(islem) {
@@ -217,7 +260,12 @@ async function hucreleriIsle(islem) {
   }
 
   durumGoster('status.slicing');
-  const cells = sliceImageToCanvases(snapshot.image, snapshot.rows, snapshot.cols);
+  const cells = sliceImageToCanvases(
+    snapshot.image,
+    snapshot.rows,
+    snapshot.cols,
+    cropOptions(snapshot)
+  );
   const slices = [];
 
   for (const cell of cells) {
@@ -263,7 +311,13 @@ async function hucreleriIsle(islem) {
 
   tamamlananRevizyon = islem.revizyon;
   setState({ slices });
-  renderSliceResults(slices, tekilIndir);
+  const guncelHaricler = Array.isArray(getState().excludedIndices)
+    ? getState().excludedIndices
+    : [];
+  renderSliceResults(slices, tekilIndir, {
+    excludedIndices: guncelHaricler,
+    onToggleExclude: hucreHaricTutmayiDegistir,
+  });
   durumGoster(
     slices.length === 1 ? 'status.slicesReadyOne' : 'status.slicesReadyMany',
     { count: slices.length }
@@ -348,7 +402,12 @@ function girdilerDegisti(snapshot) {
   sonucKartlariniTemizle();
 
   try {
-    renderGridOverlay(snapshot.image, snapshot.rows, snapshot.cols);
+    renderGridOverlay(
+      snapshot.image,
+      snapshot.rows,
+      snapshot.cols,
+      cropOptions(snapshot)
+    );
   } catch (error) {
     hataGoster('errors.previewFailed', error);
   }
@@ -417,7 +476,21 @@ async function zipDisaAktar() {
 
   const snapshot = getState();
   const zipRevizyonu = girdiRevizyonu;
-  const files = snapshot.slices.map((slice) => ({
+  const haricSet = new Set(
+    (snapshot.excludedIndices || []).map((value) => Number(value))
+  );
+  const seciliHucreler = snapshot.slices.filter(
+    (slice, indeks) => !haricSet.has(
+      Number.isInteger(slice?.index) ? slice.index : indeks
+    )
+  );
+
+  if (seciliHucreler.length === 0) {
+    durumGoster('status.zipNoSelected');
+    return;
+  }
+
+  const files = seciliHucreler.map((slice) => ({
     name: slice.filename,
     data: slice.blob,
   }));
@@ -462,6 +535,12 @@ function uygulamayiSifirla() {
     quality: 0.9,
     format: 'image/webp',
     slices: [],
+    marginTop: 0,
+    marginRight: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+    cellInset: 0,
+    excludedIndices: [],
   });
 
   fileInput.value = '';
@@ -476,12 +555,16 @@ initControls({
 });
 
 // Önceki değerler karşılaştırılır; slices güncellemeleri yeni işlem tetiklemez.
-subscribe((snapshot) => {
+subscribe((snapshot, changedKeys = []) => {
   const sonrakiGirdiler = girdileriAl(snapshot);
   const girdiDegisti = GIRDI_ANAHTARLARI.some(
     (key) => !Object.is(oncekiGirdiler[key], sonrakiGirdiler[key])
   );
   oncekiGirdiler = sonrakiGirdiler;
+
+  if (['image', 'rows', 'cols'].some((key) => changedKeys.includes(key))) {
+    setState({ excludedIndices: [] });
+  }
 
   if (girdiDegisti) {
     girdilerDegisti(snapshot);
@@ -501,15 +584,25 @@ onLangChange(() => {
 
   const snapshot = getState();
   try {
-    renderGridOverlay(snapshot.image, snapshot.rows, snapshot.cols);
+    renderGridOverlay(
+      snapshot.image,
+      snapshot.rows,
+      snapshot.cols,
+      cropOptions(snapshot)
+    );
   } catch (error) {
     hataGoster('errors.previewFailed', error);
   }
-  renderSliceResults(snapshot.slices, tekilIndir);
+  renderSliceResults(snapshot.slices, tekilIndir, {
+    excludedIndices: Array.isArray(snapshot.excludedIndices)
+      ? snapshot.excludedIndices
+      : [],
+    onToggleExclude: hucreHaricTutmayiDegistir,
+  });
 });
 
 dilSeciciyiBagla();
-renderGridOverlay(null, 3, 3);
+renderGridOverlay(null, 3, 3, cropOptions(getState()));
 sonucKartlariniTemizle();
 kontrolleriGuncelle();
 durumGoster('status.initial');
