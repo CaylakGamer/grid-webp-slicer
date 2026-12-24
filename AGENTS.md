@@ -36,3 +36,4 @@
 - [x] Görev 7: src/main.js (tüm modüllerin uçtan uca bağlantısı ve WebP/ZIP indirme akışı) tamamlandı.
 - [x] Görev 8: src/i18n.js (EN/TR sözlük ve çeviri altyapısı) ile index.html/css dil seçici hazırlığı tamamlandı.
 - [x] Görev 9: controls.js, preview.js ve main.js dinamik EN/TR çeviri bağlantısı ve dil seçici işlevselliği tamamlandı.
+- [x] Görev 10A: Dış kırpma payı, hücre içi tıraşlama ve hücre hariç tutma çekirdeği (state.js, grid-slicer.js, preview.js) tamamlandı.

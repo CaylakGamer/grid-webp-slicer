@@ -147,22 +147,167 @@ export function calculateGridRects(
 }
 
 /**
+ * Görsel boyutlarına, satır/sütun sayısına ve opsiyonel dış kırpma payı ile
+ * hücre içi tıraşlama değerlerine göre aktif kesim alanını ve her hücrenin
+ * dış/tıraşlanmış dikdörtgenlerini hesaplar. Piksel kayması yapmaz ve hiçbir
+ * dikdörtgen görsel sınırlarının dışına taşmaz.
+ *
+ * @param {number} width
+ * @param {number} height
+ * @param {number} rows
+ * @param {number} cols
+ * @param {object} [options={}]
+ * @param {number} [options.marginTop=0] Üst dış kırpma payı (yüzde, 0-45)
+ * @param {number} [options.marginRight=0] Sağ dış kırpma payı (yüzde, 0-45)
+ * @param {number} [options.marginBottom=0] Alt dış kırpma payı (yüzde, 0-45)
+ * @param {number} [options.marginLeft=0] Sol dış kırpma payı (yüzde, 0-45)
+ * @param {number} [options.cellInset=0] Hücre içi kenar tıraşlama (yüzde, 0-25)
+ * @returns {{ cropRect: { x: number, y: number, width: number, height: number }, cells: Array<{ index: number, row: number, col: number, outerRect: { x: number, y: number, width: number, height: number }, innerRect: { x: number, y: number, width: number, height: number } }> }}
+ */
+export function calculateGridLayout(width, height, rows, cols, options = {}) {
+  const totalWidth = Math.round(Number(width));
+  const totalHeight = Math.round(Number(height));
+  const rowCount = Math.trunc(Number(rows));
+  const colCount = Math.trunc(Number(cols));
+
+  if (!Number.isFinite(totalWidth) || totalWidth < 1 || !Number.isFinite(totalHeight) || totalHeight < 1) {
+    throw new RangeError('Görsel genişlik ve yüksekliği pozitif olmalıdır.');
+  }
+
+  if (!Number.isFinite(rowCount) || rowCount < 1 || !Number.isFinite(colCount) || colCount < 1) {
+    throw new RangeError('Satır ve sütun değerleri en az 1 olmalıdır.');
+  }
+
+  const normalizePct = (value, max) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      return 0;
+    }
+    return Math.min(numeric, max);
+  };
+
+  let marginLeft = normalizePct(options.marginLeft ?? 0, 45);
+  let marginRight = normalizePct(options.marginRight ?? 0, 45);
+  let marginTop = normalizePct(options.marginTop ?? 0, 45);
+  let marginBottom = normalizePct(options.marginBottom ?? 0, 45);
+
+  const horizontalTotal = marginLeft + marginRight;
+  if (horizontalTotal > 90) {
+    const factor = 90 / horizontalTotal;
+    marginLeft *= factor;
+    marginRight *= factor;
+  }
+
+  const verticalTotal = marginTop + marginBottom;
+  if (verticalTotal > 90) {
+    const factor = 90 / verticalTotal;
+    marginTop *= factor;
+    marginBottom *= factor;
+  }
+
+  const cropX = Math.min(Math.round((totalWidth * marginLeft) / 100), totalWidth - 1);
+  const cropY = Math.min(Math.round((totalHeight * marginTop) / 100), totalHeight - 1);
+  const rightPx = Math.min(Math.round((totalWidth * marginRight) / 100), Math.max(0, totalWidth - cropX - 1));
+  const bottomPx = Math.min(Math.round((totalHeight * marginBottom) / 100), Math.max(0, totalHeight - cropY - 1));
+  const cropRightEdge = totalWidth - rightPx;
+  const cropBottomEdge = totalHeight - bottomPx;
+  const cropRect = {
+    x: cropX,
+    y: cropY,
+    width: Math.max(1, cropRightEdge - cropX),
+    height: Math.max(1, cropBottomEdge - cropY),
+  };
+
+  const insetPct = normalizePct(options.cellInset ?? 0, 25);
+  const cells = [];
+  let index = 0;
+
+  for (let row = 0; row < rowCount; row += 1) {
+    const outerY0 = cropRect.y + Math.round((row * cropRect.height) / rowCount);
+    const outerY1 = cropRect.y + Math.round(((row + 1) * cropRect.height) / rowCount);
+    const outerHeight = Math.max(1, outerY1 - outerY0);
+
+    for (let col = 0; col < colCount; col += 1) {
+      const outerX0 = cropRect.x + Math.round((col * cropRect.width) / colCount);
+      const outerX1 = cropRect.x + Math.round(((col + 1) * cropRect.width) / colCount);
+      const outerWidth = Math.max(1, outerX1 - outerX0);
+
+      const outerRect = { x: outerX0, y: outerY0, width: outerWidth, height: outerHeight };
+      const insetX = Math.min(
+        Math.round((outerWidth * insetPct) / 100),
+        Math.floor((outerWidth - 1) / 2)
+      );
+      const insetY = Math.min(
+        Math.round((outerHeight * insetPct) / 100),
+        Math.floor((outerHeight - 1) / 2)
+      );
+
+      const innerRect = {
+        x: outerX0 + insetX,
+        y: outerY0 + insetY,
+        width: Math.max(1, outerWidth - insetX * 2),
+        height: Math.max(1, outerHeight - insetY * 2),
+      };
+
+      cells.push({ index, row, col, outerRect, innerRect });
+      index += 1;
+    }
+  }
+
+  return { cropRect, cells };
+}
+
+/**
  * Verilen görseli eşit NxN ızgara hücrelerine böler ve her hücreyi ayrı bir
  * offscreen canvas üzerine birebir kopyalar. Orijinal görseli değiştirmez.
+ *
+ * Geriye dönük uyum: 4. parametre sayısal gönderilirse eski piksel tabanlı
+ * `padding` davranışı korunur; nesne gönderilirse yüzde tabanlı dış kırpma
+ * payı ve hücre içi tıraşlama seçenekleri uygulanır.
  *
  * @param {HTMLImageElement|ImageBitmap} image
  * @param {number} rows
  * @param {number} cols
- * @param {number} [padding=0]
+ * @param {number|object} [options=0]
  * @returns {Array<{ index: number, row: number, col: number, width: number, height: number, canvas: HTMLCanvasElement|OffscreenCanvas }>}
  */
-export function sliceImageToCanvases(image, rows, cols, padding = 0) {
+export function sliceImageToCanvases(image, rows, cols, options = {}) {
   const sourceImage = rows === undefined && image && typeof image === 'object' && 'image' in image
     ? image.image
     : image;
-  const rects = calculateGridRects(image, rows, cols, padding);
 
-  return rects.map(({ index, row, col, x, y, width, height }) => {
+  if (typeof options === 'number') {
+    const rects = calculateGridRects(image, rows, cols, options);
+
+    return rects.map(({ index, row, col, x, y, width, height }) => {
+      const canvas = createCellCanvas(width, height);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      if (!ctx) {
+        throw new Error('Canvas 2D bağlamı alınamadı.');
+      }
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(sourceImage, x, y, width, height, 0, 0, width, height);
+
+      return {
+        index,
+        row,
+        col,
+        width,
+        height,
+        canvas,
+      };
+    });
+  }
+
+  const dims = resolveDimensions(sourceImage);
+  const layout = calculateGridLayout(dims.width, dims.height, rows, cols, options);
+
+  return layout.cells.map(({ index, row, col, innerRect }) => {
+    const width = innerRect.width;
+    const height = innerRect.height;
     const canvas = createCellCanvas(width, height);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
@@ -172,7 +317,7 @@ export function sliceImageToCanvases(image, rows, cols, padding = 0) {
 
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(sourceImage, x, y, width, height, 0, 0, width, height);
+    ctx.drawImage(sourceImage, innerRect.x, innerRect.y, width, height, 0, 0, width, height);
 
     return {
       index,

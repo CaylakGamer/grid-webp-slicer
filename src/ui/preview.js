@@ -1,4 +1,5 @@
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
+import { calculateGridLayout } from '../core/grid-slicer.js';
 
 const MAX_PREVIEW_DIMENSION = 1400;
 const CHECKERBOARD_IMAGE =
@@ -9,7 +10,7 @@ const CHECKERBOARD_POSITION = '0 0, 8px 8px';
 
 let trackedObjectUrls = [];
 
-export function renderGridOverlay(image, rows, cols) {
+export function renderGridOverlay(image, rows, cols, options = {}) {
   const canvas = document.getElementById('preview-canvas');
   if (!canvas) {
     return;
@@ -68,15 +69,35 @@ export function renderGridOverlay(image, rows, cols) {
   }
   context.drawImage(image, 0, 0, drawWidth, drawHeight);
 
-  drawGridLines(context, drawWidth, drawHeight, safeRows, safeCols);
-  drawCellLabels(context, drawWidth, drawHeight, safeRows, safeCols);
+  const layout = calculateGridLayout(
+    dimensions.width,
+    dimensions.height,
+    safeRows,
+    safeCols,
+    options
+  );
+  const scaleX = drawWidth / dimensions.width;
+  const scaleY = drawHeight / dimensions.height;
+
+  drawCropOverlay(context, drawWidth, drawHeight, layout, scaleX, scaleY);
+  drawGridLines(context, drawWidth, drawHeight, layout, scaleX, scaleY);
+  drawCellInsetLines(context, drawWidth, drawHeight, layout, scaleX, scaleY);
+  drawCellLabels(context, drawWidth, drawHeight, layout, scaleX, scaleY);
 }
 
-export function renderSliceResults(slices, onDownloadSingle) {
+export function renderSliceResults(slices, onDownloadSingle, options = {}) {
   const grid = document.getElementById('slices-grid');
   if (!grid) {
     return;
   }
+
+  const excludedIndices = Array.isArray(options.excludedIndices)
+    ? options.excludedIndices
+    : [];
+  const onToggleExclude = typeof options.onToggleExclude === 'function'
+    ? options.onToggleExclude
+    : null;
+  const excludedSet = new Set(excludedIndices.map((value) => Number(value)));
 
   const count = document.getElementById('slices-count');
   revokeTrackedObjectUrls();
@@ -100,7 +121,11 @@ export function renderSliceResults(slices, onDownloadSingle) {
 
   const fragment = document.createDocumentFragment();
   for (const { slice, index } of entries) {
-    fragment.append(createSliceCard(slice, index, onDownloadSingle));
+    const cellIndex = Number.isInteger(slice.index) ? slice.index : index;
+    fragment.append(createSliceCard(slice, index, onDownloadSingle, {
+      excluded: excludedSet.has(cellIndex),
+      onToggleExclude,
+    }));
   }
   grid.append(fragment);
   if (count) {
@@ -152,30 +177,74 @@ function getContentWidth(element) {
   return Math.max(0, element.clientWidth - paddingLeft - paddingRight);
 }
 
-function drawGridLines(context, width, height, rows, cols) {
+function drawCropOverlay(context, width, height, layout, scaleX, scaleY) {
+  const { cropRect } = layout;
+  const x = Math.round(cropRect.x * scaleX);
+  const y = Math.round(cropRect.y * scaleY);
+  const w = Math.max(1, Math.round(cropRect.width * scaleX));
+  const h = Math.max(1, Math.round(cropRect.height * scaleY));
+
+  if (x <= 0 && y <= 0 && w >= width && h >= height) {
+    return;
+  }
+
+  context.save();
+  context.fillStyle = 'rgba(2, 6, 23, 0.55)';
+
+  if (y > 0) {
+    context.fillRect(0, 0, width, y);
+  }
+  if (y + h < height) {
+    context.fillRect(0, y + h, width, height - y - h);
+  }
+  if (x > 0) {
+    context.fillRect(0, y, x, h);
+  }
+  if (x + w < width) {
+    context.fillRect(x + w, y, width - x - w, h);
+  }
+
+  context.strokeStyle = 'rgba(248, 250, 252, 0.95)';
+  context.lineWidth = 2;
+  context.strokeRect(x, y, w, h);
+
+  context.restore();
+}
+
+function drawGridLines(context, width, height, layout, scaleX, scaleY) {
+  const { cropRect, cells } = layout;
+  const cols = cells.length > 0 ? cells[cells.length - 1].col + 1 : 1;
+  const rows = cells.length > 0 ? cells[cells.length - 1].row + 1 : 1;
+
+  const verticalPositions = [];
+  for (let col = 0; col <= cols; col += 1) {
+    const x = col === cols
+      ? cropRect.x + cropRect.width
+      : cells[col].outerRect.x;
+    verticalPositions.push(x * scaleX);
+  }
+
+  const horizontalPositions = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const y = row === rows
+      ? cropRect.y + cropRect.height
+      : cells[row * cols].outerRect.y;
+    horizontalPositions.push(y * scaleY);
+  }
+
   const lineWidth = Math.max(1.2, Math.min(3, Math.min(width, height) / 280));
-  const strokePass = (color, thickness, offset) => {
+  const strokePass = (color, thickness) => {
     context.save();
     context.strokeStyle = color;
     context.lineWidth = thickness;
     context.beginPath();
 
-    for (let col = 0; col <= cols; col += 1) {
-      const x = col === 0
-        ? offset
-        : col === cols
-          ? width - offset
-          : (width * col) / cols;
+    for (const x of verticalPositions) {
       context.moveTo(x, 0);
       context.lineTo(x, height);
     }
 
-    for (let row = 0; row <= rows; row += 1) {
-      const y = row === 0
-        ? offset
-        : row === rows
-          ? height - offset
-          : (height * row) / rows;
+    for (const y of horizontalPositions) {
       context.moveTo(0, y);
       context.lineTo(width, y);
     }
@@ -184,13 +253,48 @@ function drawGridLines(context, width, height, rows, cols) {
     context.restore();
   };
 
-  strokePass('rgba(2, 6, 23, 0.65)', lineWidth + 2, (lineWidth + 2) / 2);
-  strokePass('rgba(56, 189, 248, 0.95)', lineWidth, lineWidth / 2);
+  strokePass('rgba(2, 6, 23, 0.65)', lineWidth + 2);
+  strokePass('rgba(56, 189, 248, 0.95)', lineWidth);
 }
 
-function drawCellLabels(context, width, height, rows, cols) {
-  const cellWidth = width / cols;
-  const cellHeight = height / rows;
+function drawCellInsetLines(context, width, height, layout, scaleX, scaleY) {
+  const hasInset = layout.cells.some((cell) => (
+    cell.innerRect.x !== cell.outerRect.x
+    || cell.innerRect.y !== cell.outerRect.y
+    || cell.innerRect.width !== cell.outerRect.width
+    || cell.innerRect.height !== cell.outerRect.height
+  ));
+
+  if (!hasInset) {
+    return;
+  }
+
+  context.save();
+  context.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+  context.lineWidth = 1;
+  context.setLineDash([4, 4]);
+
+  for (const cell of layout.cells) {
+    const x = Math.max(0, Math.round(cell.innerRect.x * scaleX));
+    const y = Math.max(0, Math.round(cell.innerRect.y * scaleY));
+    const w = Math.min(width - x, Math.max(1, Math.round(cell.innerRect.width * scaleX)));
+    const h = Math.min(height - y, Math.max(1, Math.round(cell.innerRect.height * scaleY)));
+    context.strokeRect(x, y, w, h);
+  }
+
+  context.restore();
+}
+
+function drawCellLabels(context, width, height, layout, scaleX, scaleY) {
+  const { cells } = layout;
+  if (cells.length === 0) {
+    return;
+  }
+
+  const cols = cells[cells.length - 1].col + 1;
+  const firstCell = cells[0];
+  const cellWidth = firstCell.outerRect.width * scaleX;
+  const cellHeight = firstCell.outerRect.height * scaleY;
   if (cellWidth < 36 || cellHeight < 28) {
     return;
   }
@@ -204,22 +308,20 @@ function drawCellLabels(context, width, height, rows, cols) {
   context.textAlign = 'center';
   context.textBaseline = 'middle';
 
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const label = String(row * cols + col + 1);
-      const badgeWidth = Math.ceil(context.measureText(label).width) + 10;
-      if (badgeWidth > cellWidth - padding * 2 || badgeHeight > cellHeight - padding * 2) {
-        continue;
-      }
-
-      const x = col * cellWidth + padding;
-      const y = row * cellHeight + padding;
-      drawRoundedRect(context, x, y, badgeWidth, badgeHeight, 4);
-      context.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      context.fill();
-      context.fillStyle = '#f8fafc';
-      context.fillText(label, x + badgeWidth / 2, y + badgeHeight / 2 + 0.5);
+  for (const cell of cells) {
+    const label = String(cell.index + 1);
+    const badgeWidth = Math.ceil(context.measureText(label).width) + 10;
+    if (badgeWidth > cellWidth - padding * 2 || badgeHeight > cellHeight - padding * 2) {
+      continue;
     }
+
+    const x = Math.round(cell.outerRect.x * scaleX) + padding;
+    const y = Math.round(cell.outerRect.y * scaleY) + padding;
+    drawRoundedRect(context, x, y, badgeWidth, badgeHeight, 4);
+    context.fillStyle = 'rgba(2, 6, 23, 0.72)';
+    context.fill();
+    context.fillStyle = '#f8fafc';
+    context.fillText(label, x + badgeWidth / 2, y + badgeHeight / 2 + 0.5);
   }
 
   context.restore();
@@ -236,9 +338,13 @@ function drawRoundedRect(context, x, y, width, height, radius) {
   context.closePath();
 }
 
-function createSliceCard(slice, index, onDownloadSingle) {
+function createSliceCard(slice, index, onDownloadSingle, options = {}) {
+  const cellIndex = Number.isInteger(slice?.index) ? slice.index : index;
   const card = document.createElement('article');
   card.className = 'slice-card';
+  if (options.excluded) {
+    card.classList.add('is-excluded');
+  }
   card.style.display = 'flex';
   card.style.flexDirection = 'column';
   card.style.gap = '8px';
@@ -303,6 +409,33 @@ function createSliceCard(slice, index, onDownloadSingle) {
 
   meta.append(label, size);
   card.append(preview, meta);
+
+  if (typeof options.onToggleExclude === 'function') {
+    const toggle = document.createElement('label');
+    toggle.className = 'slice-include-toggle';
+    toggle.style.display = 'flex';
+    toggle.style.alignItems = 'center';
+    toggle.style.gap = '6px';
+    toggle.style.fontSize = '12px';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'slice-include-toggle';
+    checkbox.checked = !options.excluded;
+    checkbox.setAttribute(
+      'aria-label',
+      getLang() === 'tr'
+        ? `Hücre ${index + 1} ZIP'e dahil`
+        : `Include cell ${index + 1} in ZIP`
+    );
+    checkbox.addEventListener('change', () => {
+      options.onToggleExclude(cellIndex, checkbox.checked);
+    });
+
+    toggle.append(checkbox);
+    toggle.style.cursor = 'pointer';
+    card.append(toggle);
+  }
 
   const button = document.createElement('button');
   button.type = 'button';
