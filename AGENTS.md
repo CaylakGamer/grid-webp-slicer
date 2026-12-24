@@ -39,3 +39,4 @@
 - [x] Görev 10A: Dış kırpma payı, hücre içi tıraşlama ve hücre hariç tutma çekirdeği (state.js, grid-slicer.js, preview.js) tamamlandı.
 - [x] Görev 10B: Kırpma/kenar payı arayüz kontrolleri, hariç tutulan kart stilleri ve EN/TR çeviri anahtarları (index.html, css/style.css, src/i18n.js) tamamlandı.
 - [x] Görev 10C: Kırpma/kenar payı sürgüleri, hücre hariç tutma ve filtrelenmiş ZIP bağlantısı (controls.js, preview.js, main.js) tamamlandı.
+- [x] Görev 11: README.md ve MIT LICENSE dosyaları oluşturuldu.
