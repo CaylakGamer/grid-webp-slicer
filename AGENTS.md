@@ -29,3 +29,4 @@
 - [x] Görev 2: `src/core/grid-slicer.js` (NxN ızgara hesaplama ve Canvas hücre kırpma) tamamlandı.
 - [x] Görev 3: `src/core/bg-cleaner.js` (köşe tabanlı arka plan tespiti, BFS flood-fill, kenar yumuşatma ve otomatik kırpma) tamamlandı.
 - [x] Görev 4: `src/core/zip-writer.js` (sıfır bağımlılıklı ZIP STORE yazıcı, CRC-32, UTF-8 ve indirme yardımcıları) tamamlandı.
+- [x] Görev 5: `src/ui/preview.js` (ızgara kaplama önizlemesi ve kesilmiş hücre kartları) tamamlandı.
